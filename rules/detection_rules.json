@@ -1,0 +1,67 @@
+{
+  "rules": [
+    {
+      "id": "SOC-001",
+      "name": "Multiple Failed Logons From One Source",
+      "description": "Detect repeated failed network logons from the same source to the same user and host.",
+      "severity": "medium",
+      "confidence": "medium",
+      "type": "threshold",
+      "event_id": 4625,
+      "filters": {
+        "status": "failed_logon"
+      },
+      "group_by": ["host", "user", "source_ip"],
+      "time_window_minutes": 10,
+      "threshold": 5,
+      "mitre_technique": "T1110",
+      "summary_template": "{count} failed logons for {user} from {source_ip} on {host} within {window} minutes."
+    },
+    {
+      "id": "SOC-002",
+      "name": "Suspicious PowerShell Command Line",
+      "description": "Detect PowerShell executions that contain encoded or download-oriented patterns.",
+      "severity": "high",
+      "confidence": "medium",
+      "type": "keyword_match",
+      "event_id": 1,
+      "filters": {
+        "image": "powershell.exe"
+      },
+      "field": "command_line",
+      "keywords": [" -enc ", "downloadstring", "frombase64string", "iex(", "invoke-webrequest"],
+      "mitre_technique": "T1059.001",
+      "summary_template": "PowerShell command line on {host} for user {user} matched suspicious patterns."
+    },
+    {
+      "id": "SOC-003",
+      "name": "Registry Run Key Persistence",
+      "description": "Detect persistence through the CurrentVersion Run registry path.",
+      "severity": "high",
+      "confidence": "high",
+      "type": "keyword_match",
+      "event_id": 13,
+      "field": "target_object",
+      "keywords": ["\\currentversion\\run\\"],
+      "mitre_technique": "T1547.001",
+      "summary_template": "Registry autorun persistence observed on {host} for user {user}."
+    }
+  ],
+  "correlation": {
+    "name": "Compromise Chain On Single Host",
+    "description": "Authentication abuse, suspicious scripting, and persistence were observed on the same endpoint.",
+    "severity": "critical",
+    "required_rule_ids": ["SOC-001", "SOC-002", "SOC-003"],
+    "time_window_minutes": 30
+  },
+  "tuning": {
+    "allowlists": {
+      "admin_users": ["admin.helpdesk", "svc_patch"],
+      "admin_hosts": ["IT-ADMIN-01"],
+      "expected_scripts": ["daily_service_check.ps1", "inventory_health.ps1"]
+    },
+    "heuristics": {
+      "suspicious_parents": ["winword.exe", "excel.exe", "outlook.exe"]
+    }
+  }
+}
